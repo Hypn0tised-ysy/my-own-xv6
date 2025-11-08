@@ -3,6 +3,8 @@ K = kernel
 OBJS = \
   $K/entry.o\
   $K/start.o\
+  $K/printf.o\
+  $K/console.o\
   $K/uart.o
 
 # ======================================================
