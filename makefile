@@ -5,6 +5,10 @@ OBJS = \
   $K/start.o\
   $K/printf.o\
   $K/console.o\
+  $K/string.o\
+  $K/vm.o\
+  $K/kalloc.o\
+  $K/assert.o\
   $K/uart.o
 
 # ======================================================
@@ -64,7 +68,7 @@ GDBPORT = $(shell expr `id -u` % 5000 + 25000)
 QEMUGDB = $(shell if $(QEMU) -help | grep -q '^-gdb'; then echo "-gdb tcp::$(GDBPORT)"; else echo "-s -p $(GDBPORT)"; fi)
 CPUS := 1
 
-QEMUOPTS = -machine virt -bios none -kernel $K/kernel -m 64M -smp $(CPUS) -nographic
+QEMUOPTS = -machine virt -bios none -kernel $K/kernel -m 128M -smp $(CPUS) -nographic
 QEMUOPTS += -global virtio-mmio.force-legacy=false
 
 qemu: check-qemu-version $K/kernel

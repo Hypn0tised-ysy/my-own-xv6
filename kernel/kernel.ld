@@ -13,6 +13,7 @@ SECTIONS
   .text : {
     kernel/entry.o(_entry)
     *(.text .text.*)
+        . = ALIGN(0x1000);
     PROVIDE(etext = .);
   }
 
@@ -39,13 +40,7 @@ SECTIONS
     __bss_end = .;
   }
 
-   /* ================================
-   * define kernel stack area
-   * ================================ */
-  . = ALIGN(16);
-  stack_bottom = .;           /* 栈底（低地址） */
-  . += 4096;                  /* 分配 4KB 栈空间 */
-  stack_top = .;              /* 栈顶（高地址） */
+
 
   PROVIDE(end = .);
 }

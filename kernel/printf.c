@@ -2,6 +2,9 @@
 #include "types.h"
 #include <stdarg.h>
 
+volatile int panicking = 0;
+volatile int panicked = 0;
+
 static char digits[] = "0123456789abcdef";
 
 void clear_line(void) { consputs("\033[K"); }
@@ -183,4 +186,13 @@ int printf(char *fmt, ...) {
   va_end(ap);
 
   return 0;
+}
+
+void panic(char *s) {
+  panicking = 1;
+  printf("panic: ");
+  printf("%s\n", s);
+  panicked = 1;
+  for (;;)
+    ;
 }

@@ -18,20 +18,11 @@ bss_clear:
 bss_done:
 
 # set sp
-la sp, stack_bottom 
+la sp, stack0 
 li a0,1024*4
 add sp,sp,a0
 
-call kernel_main
+call start
 spin:
 j spin
 
-# 调试
-_start:
-li t0, 0x10000000 # UART基地址
-li t1, 'S' # 启动标记
-sb t1, 0(t0) # 输出字符S表示启动
-# 设置栈后再输出一个字符验证
-la sp, stack_top
-li t1, 'P' # 栈设置完成标记
-sb t1, 0(t0)

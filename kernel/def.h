@@ -1,4 +1,9 @@
 #include "color.h"
+#include "memlayout.h"
+#include "param.h"
+#include "riscv.h"
+#include "types.h"
+#include "assert.h"
 
 // console.c
 void consoleinit(void);
@@ -10,7 +15,8 @@ void consputs(char *s);
 int printf(char *, ...) __attribute__((format(printf, 1, 2)));
 void panic(char *) __attribute__((noreturn));
 void printfinit(void);
-void printf_color(int color,char *fmt, ...);
+void printf_color(int color, char *fmt, ...);
+void panic(char *s);
 
 void clear_line(void);
 void clear_screen(void);
@@ -26,3 +32,22 @@ int uartgetc(void);
 
 void uart_putc(char c);
 void uart_puts(const char *s);
+
+// string.c
+void *memset(void *dst, int c, uint n);
+
+// kalloc.c
+void *kalloc(void);
+void kfree(void *pa);
+void kinit();
+void kvminit(void);
+void kvminithart();
+void dump_kernel_pagetable();
+
+// vm.c
+pagetable_t uvmcreate(void);
+int mappages(pagetable_t pagetable, uint64 va, uint64 size, uint64 pa,
+             int perm);
+
+pte_t *walk(pagetable_t pagetable, uint64 va, int alloc);
+
