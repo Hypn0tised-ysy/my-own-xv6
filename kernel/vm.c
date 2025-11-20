@@ -1,4 +1,3 @@
-#pragma once  
 #include "def.h"
 
 extern char etext[];
@@ -144,3 +143,4 @@ pagetable_t uvmcreate()
   memset(pagetable,0,PGSIZE);
   return pagetable;
 }
+

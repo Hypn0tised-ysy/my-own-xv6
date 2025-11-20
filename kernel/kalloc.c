@@ -1,4 +1,3 @@
-#pragma once
 #include "def.h"
 
 extern char end[]; // first address after kernel loaded from ELF file

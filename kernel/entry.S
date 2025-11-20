@@ -7,15 +7,8 @@
 .global _entry 
 _entry:
 
-# clear bss section
-la t0, __bss_start     # t0 = start
-la t1, __bss_end       # t1 = end
-bss_clear:
-    beq t0, t1, bss_done
-    sb zero, 0(t0)
-    addi t0, t0, 1
-    j bss_clear
-bss_done:
+
+
 
 # set sp
 la sp, stack0 

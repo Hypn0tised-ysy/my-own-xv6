@@ -2,118 +2,102 @@
 
 __attribute__((aligned(16))) char stack0[4096];
 
-void kernel_main();
+void main();
 
-void test_printf_basic() {
-  printf("Testing integer: %d\n", 42);
-  printf("Testing negative: %d\n", -123);
-  printf("Testing zero: %d\n", 0);
-  printf("Testing hex: 0x%x\n", 0xABC);
-  printf("Testing string: %s\n", "Hello");
-  printf("Testing char: %c\n", 'X');
-  printf("Testing percent: %%\n");
-}
-void test_printf_edge_cases() {
-  printf("INT_MAX: %d\n", 2147483647);
-  printf("INT_MIN: %d\n", -2147483648);
-  printf("NULL string: %s\n", (char *)0);
-  printf("Empty string: %s\n", "");
-}
-void test_clear_line() {
-  printf("CLEAR_LINE TESTS START:\n");
-  printf("This line will be cleared.");
-  clear_line();
-  printf("Line cleared!\n");
-  printf("CLEAR_LINE TESTS END:\n\n");
-}
-void test_printf_color() {
-  printf("PRINTF_COLOR TESTS START:\n");
-  printf_color(RED, "This is red text.\n");
-  printf_color(GREEN, "This is green text.\n");
-  printf_color(BLUE, "This is blue text.\n");
-  printf_color(CYAN, "This is cyan text.\n");
-  printf("PRINTF_COLOR TESTS END\n\n");
-}
-void test_clear_screen() {
-  printf("CLEAR_SCREEN TESTS START:\n");
-  printf("This screen will be cleared in seconds...\n");
-  // Simulate delay
-  for (volatile int i = 0; i < 300000000; i++)
-    ;
-  clear_screen();
-  printf("Screen cleared!\n");
-  printf("CLEAR_SCREEN TESTS END\n\n");
-}
+void check_sstc_status()
+{
+    printf("=== SSTC Status Check ===\n");
 
-void test_lab1() { uart_puts("Hello OS from Hypnotised\n"); }
+    //
+    // 1. 检查 CPU 是否支持 SSTC
+    //
+    uint64 menvcfg = r_menvcfg();
+    int support_sstc = (menvcfg >> 63) & 1;
+    printf("SSTC supported by hardware? : %s\n",
+        support_sstc ? "YES" : "NO");
 
-void test_lab2() {
-  printf("LAB2 TEST STARTS:\n");
-  test_printf_basic();
-  test_printf_edge_cases();
-  test_clear_line();
-  test_printf_color();
-  test_clear_screen();
-  printf("LAB2 TEST over:\n\n");
-}
 
-void test_physical_memory(void) {
-  printf_color(RED, "test_physical_memory starts:\n");
-  void *page1 = kalloc();
-  printf("page1 allocated at %p\n", page1);
-  void *page2 = kalloc();
-  printf("page2 allocated at %p\n", page2);
-  assert(page1 != page2);
-  printf("page1 != page2\n");
-  assert(((uint64)page1 & 0xFFF) == 0);
-  printf("page1 is page aligned\n");
+    //
+    // 2. menvcfg.STCE 是否开启（必须由 M-mode 开启）
+    //
+    printf("menvcfg.STCE enabled?      : %s\n",
+        (menvcfg & (1ULL << 63)) ? "YES" : "NO");
 
-  *(int *)page1 = 0x12345678;
-  assert(*(int *)page1 == 0x12345678);
 
-  kfree(page1);
-  void *page3 = kalloc();
-  printf("page3 allocated at %p\n", page3);
+    //
+    // 3. mcounteren 是否允许 S-mode 访问 time 寄存器
+    //    bit1 = 1 → S 模式可读 time CSR
+    //
+    uint64 mcounteren = r_mcounteren();
+    printf("mcounteren.time enabled?   : %s\n",
+        (mcounteren & (1 << 1)) ? "YES" : "NO");
 
-  kfree(page2);
-  kfree((page3));
 
-  printf_color(RED, "test_physical_memory ends:\n\n");
+    //
+    // 4. sie.STIE 是否开启（S-mode Timer Interrupt）
+    //    bit 5 = STIE
+    //
+    uint64 sie = r_sie();
+    printf("sie.STIE enabled?          : %s\n",
+        (sie & (1 << 5)) ? "YES" : "NO");
+
+
+    //
+    // 5. mideleg 是否把 timer interrupt 委托给 S-mode？
+    //    bit 5 = STIP
+    //
+    uint64 mideleg = r_mideleg();
+    printf("mideleg.STIP delegated?    : %s\n",
+        (mideleg & (1 << 5)) ? "YES" : "NO");
+
+
+    //
+    // 6. stimecmp 设置是否正确（必须 > time）
+    //
+    uint64 t = r_time();
+    uint64 cmp = r_stimecmp();
+    printf("stimecmp > time?           : %s (stimecmp=%lld, time=%lld)\n",
+        (cmp > t) ? "YES" : "NO", cmp, t);
+
+
+    //
+    // 7. sip.STIP 是否置位（是否已经产生 pending timer interrupt）
+    //
+    uint64 sip = r_sip();
+    printf("sip.STIP pending?          : %s\n",
+        (sip & (1 << 5)) ? "YES" : "NO");
+
+    printf("==========================\n\n");
 }
 
-void test_pagetable(void) {
-  printf_color(RED, "test_pagetable starts:\n");
-
-  pagetable_t pt = uvmcreate();
-
-  if (!pt) {
-    printf("test_pagetable:error to create pagetable\n");
-    return;
-  }
-  uint64 va = 0x1000000;
-  uint64 pa = (uint64)kalloc();
-  assert(mappages(pt, va, PGSIZE, pa, PTE_R | PTE_W) == 0);
-
-  pte_t *pte = walk(pt, va, 0);
-  assert(pte != 0 && (*pte & PTE_V));
-  assert(PTE2PA(*pte) == pa);
-
-  assert(*pte & PTE_R);
-  assert(*pte & PTE_W);
-  assert(!(*pte & PTE_X));
-
-  printf_color(RED, "test_pagetable ends\n\n");
+void dump_timer_reg()
+{
+  printf("stvec: %p\n", r_stvec());
+  printf("mie: %p\n", r_mie());
+  printf("menvcfg: %p\n", r_menvcfg());
+  printf("mcounteren: %p\n", r_mcounteren());
+  printf("stimecmp: %p\n", r_stimecmp());
+  printf("medeleg: %p\n", r_medeleg());
+  printf("mideleg: %p\n", r_mideleg());
+  printf("sie: %p\n", r_sie());
 }
 
-void test_lab3() {
-  printf("LAB3 TEST STARTS:\n");
-  kinit();
-  kvminit();
-  kvminithart();
-  dump_kernel_pagetable();
-  test_physical_memory();
-  test_pagetable();
-  printf("LAB3 TEST over:\n\n");
+void timerinit() {
+  printf("timerinit called\n");
+  // enable supervisor-mode timer interrupts.
+  w_mie(r_mie() | MIE_STIE);
+
+  // enable the sstc extension (i.e. stimecmp).
+  w_menvcfg(r_menvcfg() | (1L << 63));
+
+  // allow supervisor to use stimecmp and time.
+  w_mcounteren(r_mcounteren() | 2);
+
+  // ask for the very first timer interrupt.
+  w_stimecmp(r_time() + 1000000);
+  printf("now time is %d\n", r_time());
+  printf("set stimecmp to %d\n", r_stimecmp());
+
 }
 
 void start() {
@@ -124,18 +108,30 @@ void start() {
   w_mstatus(x);
 
   // set M Exception Program Counter to main, for mret.
-  // requires gcc -mcmodel=medany
-  w_mepc((uint64)kernel_main);
+  // requires gcc -mcmodel=medan 
+  w_mepc((uint64)main);
 
   w_satp(0);
+
+  // delegate all interrupts and exceptions to supervisor mode.
+  w_medeleg(0xffff);
+  w_mideleg(0xffff);
+  w_sie(r_sie() | SIE_SEIE | SIE_STIE);
 
   // configure Physical Memory Protection to give supervisor mode
   // access to all of physical memory.
   w_pmpaddr0(0x3fffffffffffffull);
   w_pmpcfg0(0xf);
 
+  // clock interrupts
+  timerinit();
+
+    // keep each CPU's hartid in its tp register, for cpuid().
+  int id = r_mhartid();
+  w_tp(id);
+
   // switch to supervisor mode and jump to main().
   asm volatile("mret");
 }
 
-void kernel_main() { test_lab3(); }
+

@@ -4,6 +4,8 @@
 #include "riscv.h"
 #include "types.h"
 #include "assert.h"
+#include "proc.h"
+#include "virtio.h"
 
 // console.c
 void consoleinit(void);
@@ -50,4 +52,18 @@ int mappages(pagetable_t pagetable, uint64 va, uint64 size, uint64 pa,
              int perm);
 
 pte_t *walk(pagetable_t pagetable, uint64 va, int alloc);
+
+//trap.c
+void trapinithart(void);
+
+// plic.c
+void            plicinit(void);
+void            plicinithart(void);
+int             plic_claim(void);
+void            plic_complete(int);
+
+// virtio_disk.c
+void            virtio_disk_init(void);
+//void            virtio_disk_rw(struct buf *, int);
+void            virtio_disk_intr(void);
 

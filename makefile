@@ -3,13 +3,18 @@ K = kernel
 OBJS = \
   $K/entry.o\
   $K/start.o\
-  $K/printf.o\
   $K/console.o\
-  $K/string.o\
-  $K/vm.o\
+  $K/printf.o\
+  $K/uart.o\
   $K/kalloc.o\
-  $K/assert.o\
-  $K/uart.o
+  $K/string.o\
+  $K/main.o\
+  $K/vm.o\
+  $K/proc.o\
+  $K/trap.o\
+  $K/kernelvec.o\
+  $K/plic.o\
+  $K/assert.o
 
 # ======================================================
 # 工具链自动检测
@@ -32,17 +37,36 @@ endif
 # ======================================================
 # 编译器 / 工具定义
 # ======================================================
-QEMU = qemu-system-riscv64
+QEMU = qemu-system-riscv64 
 MIN_QEMU_VERSION = 7.2
 
 CC = $(TOOLPREFIX)gcc
+AS = $(TOOLPREFIX)gas
 LD = $(TOOLPREFIX)ld
 OBJCOPY = $(TOOLPREFIX)objcopy
 OBJDUMP = $(TOOLPREFIX)objdump
 
-CFLAGS = -Wall -O -fno-omit-frame-pointer -ggdb -gdwarf-2
-CFLAGS += -mcmodel=medany -ffreestanding -fno-common -nostdlib
-CFLAGS += -fno-builtin -I.
+CFLAGS = -Wall -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2
+CFLAGS += -MD
+CFLAGS += -mcmodel=medany
+CFLAGS += -ffreestanding
+CFLAGS += -fno-common -nostdlib
+CFLAGS += -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset
+CFLAGS += -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero
+CFLAGS += -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc
+CFLAGS += -fno-builtin-free
+CFLAGS += -fno-builtin-memcpy -Wno-main
+CFLAGS += -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf
+CFLAGS += -I.
+CFLAGS += $(shell $(CC) -fno-stack-protector -E -x c /dev/null >/dev/null 2>&1 && echo -fno-stack-protector)
+
+# Disable PIE when possible (for Ubuntu 16.10 toolchain)
+ifneq ($(shell $(CC) -dumpspecs 2>/dev/null | grep -e '[^f]no-pie'),)
+CFLAGS += -fno-pie -no-pie
+endif
+ifneq ($(shell $(CC) -dumpspecs 2>/dev/null | grep -e '[^f]nopie'),)
+CFLAGS += -fno-pie -nopie
+endif
 
 LDFLAGS = -z max-page-size=4096
 
@@ -56,27 +80,48 @@ $K/kernel: $(OBJS) $K/kernel.ld
 	$(OBJDUMP) -t $K/kernel | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$$/d' > $K/kernel.sym
 
 $K/%.o: $K/%.S
-	$(CC) $(CFLAGS) -c -o $@ $<
+	$(CC) -g -c -o $@ $<
 
-clean:
-	rm -f $K/*.o $K/kernel $K/kernel.asm $K/kernel.sym
+tags: $(OBJS)
+	etags kernel/*.S kernel/*.c
+
+clean: 
+	rm -f *.tex *.dvi *.idx *.aux *.log *.ind *.ilg \
+	*/*.o */*.d */*.asm */*.sym \
+	$K/kernel fs.img \
+	mkfs/mkfs .gdbinit \
+        $U/usys.S \
+	$(UPROGS)
 
 # ======================================================
 # QEMU 启动配置
 # ======================================================
+# try to generate a unique GDB port
 GDBPORT = $(shell expr `id -u` % 5000 + 25000)
-QEMUGDB = $(shell if $(QEMU) -help | grep -q '^-gdb'; then echo "-gdb tcp::$(GDBPORT)"; else echo "-s -p $(GDBPORT)"; fi)
+# QEMU's gdb stub command line changed in 0.11
+QEMUGDB = $(shell if $(QEMU) -help | grep -q '^-gdb'; \
+	then echo "-gdb tcp::$(GDBPORT)"; \
+	else echo "-s -p $(GDBPORT)"; fi)
+ifndef CPUS
 CPUS := 1
+endif
 
 QEMUOPTS = -machine virt -bios none -kernel $K/kernel -m 128M -smp $(CPUS) -nographic
 QEMUOPTS += -global virtio-mmio.force-legacy=false
 
+
 qemu: check-qemu-version $K/kernel
 	$(QEMU) $(QEMUOPTS)
 
-qemu-gdb: $K/kernel
+.gdbinit: .gdbinit.tmpl-riscv
+	sed "s/:1234/:$(GDBPORT)/" < $^ > $@
+
+qemu-gdb: $K/kernel .gdbinit
 	@echo "*** Now run 'riscv64-unknown-elf-gdb' in another terminal." 1>&2
 	$(QEMU) $(QEMUOPTS) -S $(QEMUGDB)
+
+print-gdbport:
+	@echo $(GDBPORT)
 
 QEMU_VERSION := $(shell $(QEMU) --version | head -n 1 | sed -E 's/^QEMU emulator version ([0-9]+\.[0-9]+)\..*/\1/')
 check-qemu-version:
