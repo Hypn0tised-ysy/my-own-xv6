@@ -2,12 +2,14 @@
 
 extern uint ticks;
 
-uint64 interrupt_start_time=0;
-uint64 interrupt_end_time=0;
-uint64 save_context_start_time=0;
-uint64 save_context_end_time=0;
-uint64 load_context_start_time=0;
-uint64 load_context_end_time=0;
+extern struct proc proc[NPROC];
+
+uint64 interrupt_start_time = 0;
+uint64 interrupt_end_time = 0;
+uint64 save_context_start_time = 0;
+uint64 save_context_end_time = 0;
+uint64 load_context_start_time = 0;
+uint64 load_context_end_time = 0;
 
 void test_printf_basic() {
   printf("Testing integer: %d\n", 42);
@@ -148,12 +150,12 @@ void test_exception_handling() {
   printf_color(RED, "test_exception_handling starts:\n");
 
   // 非法指令异常
-  //asm volatile(".word 0xffffffff"); // 插入无效机器码，CPU 无法识别该指令
+  // asm volatile(".word 0xffffffff"); // 插入无效机器码，CPU 无法识别该指令
 
   // 内存访问异常
- // volatile uint64 *invalid_addr = (uint64 *)0xFFFFFFFFFFFF; // 一个无效地址
- // uint64 val = *invalid_addr; // 尝试读该地址，触发 load page fault
- // printf("Read value: %p\n", val);
+  // volatile uint64 *invalid_addr = (uint64 *)0xFFFFFFFFFFFF; // 一个无效地址
+  // uint64 val = *invalid_addr; // 尝试读该地址，触发 load page fault
+  // printf("Read value: %p\n", val);
 
   printf_color(RED, "test_exception_handling ends:\n\n");
 }
@@ -161,9 +163,10 @@ void test_exception_handling() {
 void test_interrupt_overhead(void) {
   printf_color(RED, "test_interrupt_overhead starts:\n");
   // 测量中断处理的时间开销
-  printf("interrupt consumes: %d\n",interrupt_end_time - interrupt_start_time);
+  printf("interrupt consumes: %d\n", interrupt_end_time - interrupt_start_time);
   // 测量上下文切换的成本
-  printf("save context consumes: %d\n",save_context_end_time-save_context_start_time);
+  printf("save context consumes: %d\n",
+         save_context_end_time - save_context_start_time);
   printf("load context consumes: %d\n",
          load_context_end_time - load_context_start_time);
   // 分析中断频率对系统性能的影响
@@ -177,6 +180,70 @@ void test_lab4() {
   test_interrupt_overhead();
   printf_color(RED, "LAB4 TEST over:\n\n");
 }
+
+void test_process_creation(void) {
+  printf_color(YELLOW, "test_process_creation started\n");
+
+  int pid = alloc_process()->pid;
+  assert(pid > 0);
+
+  int pids[NPROC];
+  int count = 0;
+  for (int i = 0; i < NPROC; i++) {
+    int pid = alloc_process()->pid;
+    if (pid > 0) {
+      pids[count++] = pid;
+    } else {
+      break;
+    }
+  }
+  printf("created %d processes\n", count);
+
+  for (int i = 0; i < count; i++) {
+    // 清理进程
+    free_process(&proc[i]);
+  }
+
+  printf_color(YELLOW, "test_process_creation test finish\n");
+}
+
+void cpu_intensive_task() {
+  for (int i = 0; i < 100000; i++) {
+    int whatver = 2 * i * i - i;
+  }
+}
+
+void test_scheduler(void) {
+  printf_color(YELLOW, "test_scheduler test begin\n");
+
+  for (int i = 0; i < 3; i++) {
+    create_process(cpu_intensive_task);
+  }
+
+  uint64 start_time = r_time();
+  // wait for a time
+  for (int i = 0; i < 10000000; i++)
+    ;
+  uint64 end_time = r_time();
+
+  printf("Scheduler test completed in %lu cycles\n", end_time - start_time);
+
+  printf_color(YELLOW, "test_scheduler test end\n");
+}
+
+void producer_task();
+void consumer_task();
+
+void test_synchronization(void) {
+  printf_color(YELLOW, "test_synchronization test begin\n");
+
+  create_process(producer_task);
+  create_process(consumer_task);
+
+  printf_color(YELLOW, "test_synchronization test end\n");
+}
+
+void test_lab5() {}
 
 void main() {
   printf("\n");
@@ -192,7 +259,10 @@ void main() {
   plicinit();
   plicinithart();
 
-  intr_on();
+  userinit();
 
-  test_lab4();
+  // 其实多核才需要这条命令
+  __sync_synchronize();
+
+  scheduler();
 }
