@@ -240,7 +240,19 @@ void test_synchronization(void) {
   create_process(producer_task);
   create_process(consumer_task);
 
+  // TODO: wait process to finish
+
   printf_color(YELLOW, "test_synchronization test end\n");
+}
+
+void debug_proc_table(void) {
+  printf("=== Process Table ===\n");
+  for (int i = 0; i < NPROC; i++) {
+    struct proc *p = &proc[i];
+    if (p->state != UNUSED) {
+      printf("PID:%d State:%d Name:%s\n", p->pid, p->state, p->name);
+    }
+  }
 }
 
 void test_lab5() {}

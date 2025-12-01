@@ -392,6 +392,7 @@ void free_process(struct proc *p) // 释放进程资源
 }
 int create_process(void (*entry)(void)) // 创建新进程
 {
+  struct proc * p=alloc_process();
 
 }
 void exit_process(int status) // 终止当前进程
