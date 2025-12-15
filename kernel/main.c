@@ -376,5 +376,11 @@ void main() {
   // 其实多核才需要这条命令
   __sync_synchronize();
 
+  // test_lab1();
+  // test_lab2();
+  // test_lab3();
+  // test_lab4();
+
+
   scheduler();
 }

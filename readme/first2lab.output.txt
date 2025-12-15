@@ -1,0 +1,70 @@
+xv6 kernel is booting~~~
+
+end is 0x0000000080017018
+PHYSTOP is 0x0000000088000000
+kinit called
+satp = 0x0
+kernel_pagetable = 0x0000000000000000
+PHYSTOP = 0x0000000088000000
+freerange:pa_start: 0x0000000080017018 
+freerange:pa_end: 0x0000000088000000 
+freerange completed
+kinit completed
+trapinithart called
+PLIC init called
+PLIC hart init called
+Hello OS from Hypnotised
+LAB2 TEST STARTS:
+Testing integer: 42
+Testing negative: -123
+Testing zero: 0
+Testing hex: 0xabc
+Testing string: Hello
+Testing char: X
+Testing percent: %
+INT_MAX: 2147483647
+INT_MIN: -2147483648
+NULL string: (null)
+Empty string: 
+CLEAR_LINE TESTS START:
+This line will be cleared.Line cleared!
+CLEAR_LINE TESTS END:
+
+PRINTF_COLOR TESTS START:
+This is red text.
+This is green text.
+This is blue text.
+This is cyan text.
+PRINTF_COLOR TESTS END
+
+CLEAR_SCREEN TESTS START:
+This screen will be cleared in seconds...
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Screen cleared!
+CLEAR_SCREEN TESTS END
+
+LAB2 TEST over:
