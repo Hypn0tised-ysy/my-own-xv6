@@ -1,0 +1,57 @@
+hypnotised@ysy:~/Desktop/codes/os-practice/my-xv6$ make qemu
+riscv64-unknown-elf-ld -z max-page-size=4096 -T kernel/kernel.ld -o kernel/kernel kernel/entry.o kernel/start.o kernel/console.o kernel/printf.o kernel/uart.o kernel/kalloc.o kernel/string.o kernel/main.o kernel/vm.o kernel/proc.o kernel/trap.o kernel/kernelvec.o kernel/plic.o kernel/assert.o
+riscv64-unknown-elf-ld: warning: kernel/kernel has a LOAD segment with RWX permissions
+riscv64-unknown-elf-objdump -S kernel/kernel > kernel/kernel.asm
+riscv64-unknown-elf-objdump -t kernel/kernel | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > kernel/kernel.sym
+qemu-system-riscv64  -machine virt -bios none -kernel kernel/kernel -m 128M -smp 1 -nographic -global virtio-mmio.force-legacy=false
+timerinit called
+now time is 24299
+set stimecmp to 1023654
+
+xv6 kernel is booting~~~
+
+end is 0x0000000080003e50
+PHYSTOP is 0x0000000088000000
+kinit called
+satp = 0x0
+kernel_pagetable = 0x0000000000000000
+PHYSTOP = 0x0000000088000000
+freerange:pa_start: 0x0000000080003e50 
+freerange:pa_end: 0x0000000088000000 
+freerange completed
+kinit completed
+kvminit called
+kvmake called
+kvmake return
+kvminithart called
+trapinithart called
+PLIC init called
+PLIC hart init called
+LAB4 TEST STARTS:
+test_timer_interrupt starts:
+Start time: 13330315
+Waiting for timer interrupts... Current count: 1
+Current time: 13357615
+stimecmp register: 14308915
+Waiting for timer interrupts... Current count: 2
+Current time: 14567942
+stimecmp register: 15311069
+Waiting for timer interrupts... Current count: 3
+Current time: 15635542
+stimecmp register: 16313902
+Waiting for timer interrupts... Current count: 4
+Current time: 16655676
+stimecmp register: 17316276
+End time: 17645530
+test_timer_interrupt ends:
+
+test_exception_handling starts:
+test_exception_handling ends:
+
+test_interrupt_overhead starts:
+interrupt consumes: 449
+save context consumes: 7
+load context consumes: 5
+test_interrupt_overhead ends:
+
+LAB4 TEST over:
