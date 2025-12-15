@@ -1,3 +1,5 @@
+# TODO:用sscratch改写变量的更新
+
 .globl kerneltrap
 .globl kernelvec
 .globl interrupt_start_time

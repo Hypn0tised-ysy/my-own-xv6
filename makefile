@@ -1,4 +1,5 @@
-K = kernel
+K=kernel
+U=user
 
 OBJS = \
   $K/entry.o\
@@ -7,13 +8,27 @@ OBJS = \
   $K/printf.o\
   $K/uart.o\
   $K/kalloc.o\
+  $K/spinlock.o\
   $K/string.o\
   $K/main.o\
   $K/vm.o\
   $K/proc.o\
+  $K/swtch.o\
+  $K/trampoline.o\
   $K/trap.o\
+  $K/syscall.o\
+  $K/sysproc.o\
+  $K/bio.o\
+  $K/fs.o\
+  $K/log.o\
+  $K/sleeplock.o\
+  $K/file.o\
+  $K/pipe.o\
+  $K/exec.o\
+  $K/sysfile.o\
   $K/kernelvec.o\
   $K/plic.o\
+  $K/virtio_disk.o\
   $K/assert.o
 
 # ======================================================
@@ -85,6 +100,38 @@ $K/%.o: $K/%.S
 tags: $(OBJS)
 	etags kernel/*.S kernel/*.c
 
+ULIB = $U/ulib.o $U/usys.o $U/printf.o $U/umalloc.o 
+
+_%: %.o $(ULIB) $U/user.ld
+	$(LD) $(LDFLAGS) -T $U/user.ld -o $@ $< $(ULIB)
+	$(OBJDUMP) -S $@ > $*.asm
+	$(OBJDUMP) -t $@ | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$$/d' > $*.sym
+
+$U/usys.S : $U/usys.pl
+	perl $U/usys.pl > $U/usys.S
+
+$U/usys.o : $U/usys.S
+	$(CC) $(CFLAGS) -c -o $U/usys.o $U/usys.S
+
+mkfs/mkfs: mkfs/mkfs.c $K/fs.h $K/param.h
+	gcc -Wno-unknown-attributes -I. -o mkfs/mkfs mkfs/mkfs.c
+
+# Prevent deletion of intermediate files, e.g. cat.o, after first build, so
+# that disk image changes after first build are persistent until clean.  More
+# details:
+# http://www.gnu.org/software/make/manual/html_node/Chained-Rules.html
+.PRECIOUS: %.o
+
+UPROGS=\
+	$U/_init\
+	$U/_sh\
+	$U/_proctest\
+
+fs.img: mkfs/mkfs $(UPROGS)
+	mkfs/mkfs fs.img $(UPROGS)
+
+-include kernel/*.d user/*.d
+
 clean: 
 	rm -f *.tex *.dvi *.idx *.aux *.log *.ind *.ilg \
 	*/*.o */*.d */*.asm */*.sym \
@@ -108,15 +155,16 @@ endif
 
 QEMUOPTS = -machine virt -bios none -kernel $K/kernel -m 128M -smp $(CPUS) -nographic
 QEMUOPTS += -global virtio-mmio.force-legacy=false
+QEMUOPTS += -drive file=fs.img,if=none,format=raw,id=x0
+QEMUOPTS += -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0
 
-
-qemu: check-qemu-version $K/kernel
+qemu: check-qemu-version $K/kernel fs.img
 	$(QEMU) $(QEMUOPTS)
 
 .gdbinit: .gdbinit.tmpl-riscv
 	sed "s/:1234/:$(GDBPORT)/" < $^ > $@
 
-qemu-gdb: $K/kernel .gdbinit
+qemu-gdb: $K/kernel .gdbinit fs.img
 	@echo "*** Now run 'riscv64-unknown-elf-gdb' in another terminal." 1>&2
 	$(QEMU) $(QEMUOPTS) -S $(QEMUGDB)
 

@@ -1,0 +1,163 @@
+xv6 kernel is booting~~~
+
+end is 0x0000000080016fa8
+PHYSTOP is 0x0000000088000000
+kinit called
+satp = 0x0
+kernel_pagetable = 0x0000000000000000
+PHYSTOP = 0x0000000088000000
+freerange:pa_start: 0x0000000080016fa8 
+freerange:pa_end: 0x0000000088000000 
+freerange completed
+kinit completed
+trapinithart called
+PLIC init called
+PLIC hart init called
+found runnable proc: pid 1
+forkret called
+first proc:
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+fsinit finished:
+kexec called to execute /init
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+kexec finished:
+prepare_return finished:
+set satp finished:
+!!!now executing init.c!!!
+init: starting sh
+found runnable proc: pid 2
+forkret called
+prepare_return finished:
+set satp finished:
+[sys_exec] argv[1] = NULL (end of argv)
+kexec called to execute sh
+found runnable proc: pid 2
+found runnable proc: pid 2
+found runnable proc: pid 2
+found runnable proc: pid 2
+found runnable proc: pid 2
+found runnable proc: pid 2
+found runnable proc: pid 2
+found runnable proc: pid 2
+found runnable proc: pid 2
+sh start executing!
+found runnable proc: pid 2
+$found runnable proc: pid 2
+ proctest
+found runnable proc: pid 2
+found runnable proc: pid 3
+forkret called
+prepare_return finished:
+set satp finished:
+found runnable proc: pid 3
+[sys_exec] argv[1] = NULL (end of argv)
+kexec called to execute proctest
+found runnable proc: pid 3
+found runnable proc: pid 3
+found runnable proc: pid 3
+found runnable proc: pid 3
+found runnable proc: pid 3
+
+!!!start executing proctest!!!
+
+found runnable proc: pid 4
+forkret called
+prepare_return finished:
+set satp finished:
+
+testsched: begin
+
+found runnable proc: pid 5
+forkret called
+prepare_return finished:
+set satp finished:
+found runnable proc: pid 6
+forkret called
+prepare_return finished:
+set satp finished:
+
+child : start executing...
+
+found runnable proc: pid 7
+forkret called
+prepare_return finished:
+set satp finished:
+
+child : start executing...
+
+found runnable proc: pid 8
+forkret called
+prepare_return finished:
+set satp finished:
+
+child : start executing...
+
+found runnable proc: pid 3
+found runnable proc: pid 6
+found runnable proc: pid 7
+found runnable proc: pid 8
+found runnable proc: pid 6
+found runnable proc: pid 7
+found runnable proc: pid 8
+found runnable proc: pid 6
+found runnable proc: pid 7
+found runnable proc: pid 8
+found runnable proc: pid 6
+found runnable proc: pid 7
+found runnable proc: pid 8
+found runnable proc: pid 6
+found runnable proc: pid 7
+found runnable proc: pid 8
+found runnable proc: pid 6
+found runnable proc: pid 7
+found runnable proc: pid 8
+found runnable proc: pid 6
+found runnable proc: pid 7
+found runnable proc: pid 8
+found runnable proc: pid 6
+found runnable proc: pid 7
+found runnable proc: pid 8
+found runnable proc: pid 6
+found runnable proc: pid 7
+
+child : complete task, outcome = 887459712 from pid:7
+
+found runnable proc: pid 8
+found runnable proc: pid 4
+found runnable proc: pid 6
+
+child : complete task, outcome = 887459712 from pid:6
+
+found runnable proc: pid 8
+
+child : complete task, outcome = 887459712 from pid:8
+
+found runnable proc: pid 4
+found runnable proc: pid 8
+found runnable proc: pid 4
+
+testsched: end
+
+found runnable proc: pid 3
+found runnable proc: pid 2
+$found runnable proc: pid 2

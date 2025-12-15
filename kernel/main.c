@@ -4,6 +4,8 @@ extern uint ticks;
 
 extern struct proc proc[NPROC];
 
+#define BUF_SIZE 16
+
 uint64 interrupt_start_time = 0;
 uint64 interrupt_end_time = 0;
 uint64 save_context_start_time = 0;
@@ -181,64 +183,88 @@ void test_lab4() {
   printf_color(RED, "LAB4 TEST over:\n\n");
 }
 
-void test_process_creation(void) {
-  printf_color(YELLOW, "test_process_creation started\n");
+// void test_process_creation(void) {
+//   printf_color(YELLOW, "test_process_creation started\n");
 
-  int pid = alloc_process()->pid;
-  assert(pid > 0);
+//   int pid = alloc_process()->pid;
+//   assert(pid > 0);
 
-  int pids[NPROC];
-  int count = 0;
-  for (int i = 0; i < NPROC; i++) {
-    int pid = alloc_process()->pid;
-    if (pid > 0) {
-      pids[count++] = pid;
-    } else {
-      break;
-    }
-  }
-  printf("created %d processes\n", count);
+//   int pids[NPROC];
+//   int count = 0;
+//   for (int i = 0; i < NPROC - 2; i++) {
+//     int pid = alloc_process()->pid;
+//     if (pid > 0) {
+//       pids[count++] = pid;
+//       printf("create process: pid %d\n", pid);
+//     } else {
+//       break;
+//     }
+//   }
+//   printf("created %d processes\n", count);
 
-  for (int i = 0; i < count; i++) {
-    // 清理进程
-    free_process(&proc[i]);
-  }
+//   for (int i = 2; i < NPROC; i++) {
+//     // 清理进程
+//     free_process(&proc[i]);
+//     printf("freed proc: %d\n", i);
+//   }
 
-  printf_color(YELLOW, "test_process_creation test finish\n");
-}
+//   printf_color(YELLOW, "test_process_creation test finish\n");
+// }
 
 void cpu_intensive_task() {
+  printf("start executing...\n");
+  int whatever = 0;
   for (int i = 0; i < 100000; i++) {
-    int whatver = 2 * i * i - i;
+    int whatver = 2 * i - i;
   }
+  printf("complete task: outcome is %d\n", whatever);
 }
 
-void test_scheduler(void) {
-  printf_color(YELLOW, "test_scheduler test begin\n");
+struct shared_buffer {
+  int buf[BUF_SIZE];
+  struct spinlock lk;
+};
 
-  for (int i = 0; i < 3; i++) {
-    create_process(cpu_intensive_task);
+struct shared_buffer sbuf;
+
+void shared_buffer_init() {
+  initlock(&sbuf.lk, "shared_buffer");
+  acquire(&sbuf.lk);
+  for (int i = 0; i < 16; i++) {
+    sbuf.buf[i] = 0;
   }
-
-  uint64 start_time = r_time();
-  // wait for a time
-  for (int i = 0; i < 10000000; i++)
-    ;
-  uint64 end_time = r_time();
-
-  printf("Scheduler test completed in %lu cycles\n", end_time - start_time);
-
-  printf_color(YELLOW, "test_scheduler test end\n");
+  release(&sbuf.lk);
 }
 
-void producer_task();
-void consumer_task();
+void shared_buffer_put(int num, int index) {
+  acquire(&sbuf.lk);
+  sbuf.buf[index] = num;
+  release(&sbuf.lk);
+}
+int shared_buffer_get(int index) {
+  int result;
+  acquire(&sbuf.lk);
+  result = sbuf.buf[index];
+  release(&sbuf.lk);
+  return result;
+}
+
+void producer_task() {
+  for (int i = 0; i < 16; i++) {
+    shared_buffer_put(i, i);
+    printf("put num %d at position %d\n", i, i);
+  }
+}
+void consumer_task() {
+  for (int i = 0; i < 16; i++) {
+    shared_buffer_get(i);
+    printf("get num %d at position %d\n", shared_buffer_get(i), i);
+  }
+}
 
 void test_synchronization(void) {
   printf_color(YELLOW, "test_synchronization test begin\n");
 
-  create_process(producer_task);
-  create_process(consumer_task);
 
   // TODO: wait process to finish
 
@@ -255,22 +281,96 @@ void debug_proc_table(void) {
   }
 }
 
-void test_lab5() {}
+void test_lab5() {
+  printf_color(RED, "LAB5 TEST STARTS:\n");
+//  test_process_creation();
+  printf_color(RED, "LAB5 TEST ENDS:\n");
+}
+
+//void test_filesystem_integrity(void) {
+  //printf_color(RED, "Testing filesystem integrity starts\n");
+
+  //int fd = open("testfile", O_CREAT | O_RDWR);
+  //assert(fd >= 0);
+
+  //char buffer[] = "hello, filesystem !!!!!!!!!!!";
+  //int bytes = write(fd, buffer, strlen(buffer));
+  //assert(bytes == strlen(buffer));
+  //close(fd);
+
+  //fd = open("testfile", O_RDONLY);
+  //assert(fd >= 0);
+
+  //char read_buffer[64];
+  //bytes = read(fd, read_buffer, sizeof(read_buffer));
+  //read_buffer[bytes] = '\0';
+  //assert(strcmp(buffer, read_buffer) == 0);
+  //close(fd);
+
+  //assert(unlink("testfile") == 0);
+
+  //printf_color(RED, "Testing filesystem integrity ends\n");
+//}
+
+//void test_concurrent_access(void) {
+  //printf("Testing concurrent file access… 2");
+  //// 创建多个进程同时访问文件系统 4
+  //for (int i = 0; i < 4; i++) {
+    //if (fork() == 0) {
+      //// 子进程：创建和删除文件 7
+      //char filename[32];
+      //snprintf(filename, sizeof(filename), "test_%d", i);
+      //for (int j = ; j < ; j++) {
+        //int fd = open(filename, O_CREATE | O_RDWR);
+        //if (fd >=
+
+        //) {
+          //write(fd, &j, sizeof(j));
+          //close(fd);
+          //unlink(filename);
+        //}
+      //}
+      //exit();
+    //}
+  //}
+
+  //// 等待所有子进程完成 23
+  //for (int i = 0; i < 4; i++) {
+    //wait(NULL);
+  //}
+
+  //printf("Concurrent access test completed");
+//}
+
+void test_lab7() {}
 
 void main() {
   printf("\n");
   printf_color(CYAN, "xv6 kernel is booting~~~\n");
   printf("\n");
+
+  consoleinit();
+  printfinit();
+
   // virtual memory
   kinit();
   kvminit();
   kvminithart();
+
+  // proc
+  procinit();
+
   // trap
   trapinithart();
 
   plicinit();
   plicinithart();
 
+  // file system
+  binit();
+  iinit();
+  fileinit();
+  virtio_disk_init();
   userinit();
 
   // 其实多核才需要这条命令

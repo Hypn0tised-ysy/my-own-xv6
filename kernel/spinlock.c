@@ -15,16 +15,18 @@ void push_off(void) {
 // 释放锁时调用
 void pop_off(void) {
   struct cpu *c = mycpu();
-  if (intr_get()) {
+
+  if (intr_get()) 
     panic("pop_off - interruptible");
-  }
-  if (c->noff < 1) {
+  
+  if (c->noff < 1) 
     panic("pop_off");
+
     c->noff -= 1;
-    if (c->noff == 0 && c->intena) {
-      intr_on();
-    }
-  }
+  
+  if (c->noff == 0 && c->intena) 
+    intr_on();
+  
 }
 
 void initlock(struct spinlock *lk, char *name) {
@@ -53,19 +55,23 @@ void acquire(struct spinlock *lk) {
 
   // 获得锁后，记录当前cpu
   lk->cpu = mycpu();
+  // if(strncmp(lk->name, "proc", 4))
+  // printf("acquired spinlock: %s\n",lk->name);
 }
 
 void release(struct spinlock *lk) {
-    if (!holding(lk)) {
-        panic("release");
-    }
-    
-    lk->cpu = 0;
-    
-    __sync_synchronize(); // 内存屏障，防止编译器重排序
-    
-    // 释放锁
-    __sync_lock_release(&lk->locked);
-    
-    pop_off(); // 恢复中断状态
+  if (!holding(lk)) {
+    panic("release");
+  }
+
+  lk->cpu = 0;
+
+  __sync_synchronize(); // 内存屏障，防止编译器重排序
+
+  // 释放锁
+  __sync_lock_release(&lk->locked);
+
+  // if(strncmp(lk->name, "proc", 4))
+  // printf("released spinlock: %s\n",lk->name);
+  pop_off(); // 恢复中断状态
 }

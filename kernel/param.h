@@ -1,4 +1,5 @@
-#define NPROC        64  // maximum number of processes
+//TODO:将进程数量恢复
+#define NPROC         8  // maximum number of processes
 #define NCPU          8  // maximum number of CPUs
 #define NOFILE       16  // open files per process
 #define NFILE       100  // open files per system

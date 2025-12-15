@@ -1,6 +1,14 @@
 #include "def.h"
 
+extern pagetable_t kernel_pagetable;
+
 extern char trampoline[];
+
+void print_noff() { printf("noff: %d\n", mycpu()->noff); }
+
+void kernelvec();
+
+void prepare_return();
 
 struct cpu cpus[NCPU];
 
@@ -44,6 +52,36 @@ struct proc *myproc(void) {
   return p;
 }
 
+pagetable_t proc_pagetable(struct proc *p) {
+  pagetable_t pagetable;
+
+  // An empty page table.
+  pagetable = uvmcreate();
+  if (pagetable == 0)
+    return 0;
+
+  // map the trampoline code (for system call return)
+  // at the highest user virtual address.
+  // only the supervisor uses it, on the way
+  // to/from user space, so not PTE_U.
+  if (mappages(pagetable, TRAMPOLINE, PGSIZE, (uint64)trampoline,
+               PTE_R | PTE_X) < 0) {
+    uvmfree(pagetable, 0);
+    return 0;
+  }
+
+  // map the trapframe page just below the trampoline page, for
+  // trampoline.S.
+  if (mappages(pagetable, TRAPFRAME, PGSIZE, (uint64)(p->trapframe),
+               PTE_R | PTE_W) < 0) {
+    uvmunmap(pagetable, TRAMPOLINE, 1, 0);
+    uvmfree(pagetable, 0);
+    return 0;
+  }
+
+  return pagetable;
+}
+
 void proc_freepagetable(pagetable_t pagetable, uint64 sz) {
   uvmunmap(pagetable, TRAMPOLINE, 1, 0);
   uvmunmap(pagetable, TRAPFRAME, 1, 0);
@@ -80,7 +118,51 @@ int allocpid() {
   ;
 }
 
-void forkret(void) {}
+void forkret(void) {
+  printf("forkret called\n");
+  // 第一个创建的进程会运行在内核态
+  // 直到调用fork复制该进程
+  // forkret会将uservec写入到stvec寄存器
+  // 这样用户态就能够通过uservec跳转回内核态
+  extern char userret[];
+  static int first = 1;
+  struct proc *p = myproc();
+
+  release(&p->lock);
+
+  if (first) {
+    // File system initialization must be run in the context of a
+    // regular process (e.g., because it calls sleep), and thus cannot
+    // be run from main().
+    printf("first proc:\n");
+    fsinit(ROOTDEV);
+    printf("fsinit finished:\n");
+
+    first = 0;
+    // ensure other cores see first=0.
+    __sync_synchronize();
+
+    p->trapframe->a0 = kexec("/init", (char *[]){ "/init", 0 });
+    printf("kexec finished:\n");
+    if (p->trapframe->a0 == -1) {
+      panic("exec");
+    }
+  }
+
+  // 指定该进程要执行的代码
+
+  // return to user space, mimicing usertrap()'s return.
+  prepare_return();
+  printf("prepare_return finished:\n");
+  uint64 satp = MAKE_SATP(p->pagetable);
+  printf("set satp finished:\n");
+  uint64 trampoline_userret = TRAMPOLINE + (userret - trampoline);
+  // printf("TRAMPOLINE: %lx\n",TRAMPOLINE);
+  // printf("userret: %lx\n",(uint64)userret);
+  // printf("trampoline: %lx\n",(uint64)trampoline);
+  // printf("trampoline_userret: %lx\n",trampoline_userret);
+  ((void (*)(uint64))trampoline_userret)(satp);
+}
 
 static struct proc *allocproc(void) {
   struct proc *p;
@@ -121,16 +203,28 @@ found:
   return p;
 }
 
-void userinit(void)
-{
-  struct proc * p;
+void proc_mapstacks(pagetable_t kpgtbl) {
+  struct proc *p;
 
-  p=allocproc();
-  initproc=p;
+  for (p = proc; p < &proc[NPROC]; p++) {
+    char *pa = kalloc();
+    if (pa == 0)
+      panic("kalloc");
+    uint64 va = KSTACK((int)(p - proc));
+    kvmmap(kpgtbl, va, (uint64)pa, PGSIZE, PTE_R | PTE_W);
+  }
+}
 
-//  p->cwd=namei("/");
+void userinit(void) {
+  struct proc *p;
 
-  p->state=RUNNABLE;
+  p = allocproc();
+  initproc = p;
+
+  //这行代码会增加一个未释放的锁
+  p->cwd=namei("/");
+
+  p->state = RUNNABLE;
 
   release(&p->lock);
 }
@@ -159,9 +253,11 @@ int kfork(void) {
   *(np->trapframe) = *(p->trapframe);
   np->trapframe->a0 = 0;
 
-  // TODO:copy file descriptor
-
-  // TODO:copy cwd
+  // increment reference counts on open file descriptors.
+  for (i = 0; i < NOFILE; i++)
+    if (p->ofile[i])
+      np->ofile[i] = filedup(p->ofile[i]);
+  np->cwd = idup(p->cwd);
 
   safestrcpy(np->name, p->name, sizeof(p->name));
 
@@ -202,8 +298,10 @@ void sched(void) {
   //  中断关闭
   if (!holding(&p->lock))
     panic("sched p->lock");
-  if (mycpu()->noff != 1)
+  if (mycpu()->noff != 1) {
+    printf("noff: %d\n", mycpu()->noff);
     panic("sched locks");
+  }
   if (p->state == RUNNING)
     panic("sched running");
   if (intr_get())
@@ -221,9 +319,19 @@ void kexit(int status) {
     panic("init exiting:should not exit first proc\n");
   }
 
-  // TODO: close file descripors
+  // Close all open files.
+  for (int fd = 0; fd < NOFILE; fd++) {
+    if (p->ofile[fd]) {
+      struct file *f = p->ofile[fd];
+      fileclose(f);
+      p->ofile[fd] = 0;
+    }
+  }
 
-  // TODO: release cwd
+  begin_op();
+  iput(p->cwd);
+  end_op();
+  p->cwd = 0;
 
   // 将子进程交给init进程
   acquire(&wait_lock);
@@ -255,6 +363,7 @@ int killed(struct proc *p) {
 
 void sleep(void *chan, struct spinlock *lk) {
   struct proc *p = myproc();
+  // printf("sleep called from %d\n",p->pid);
 
   acquire(&p->lock);
   release(lk);
@@ -282,6 +391,7 @@ void wakeup(void *chan) {
   }
 }
 
+// kwait(&xstate)，像这样调用，addr是要写入的子进程退出状态的地址
 int kwait(uint64 addr) {
   struct proc *pp;
   int havekids, pid;
@@ -328,34 +438,42 @@ void yield(void) {
 
   acquire(&p->lock);
   p->state = RUNNABLE;
-  release(&p->lock);
+
+ // printf("yield called from proc: %d\n", p->pid);
 
   sched();
+  release(&p->lock);
 }
 
 void scheduler(void) {
   struct proc *p;
   struct cpu *c = mycpu();
 
+  c->proc = 0;
   for (;;) {
-    //进程可能在yield之前关中断（如时钟中断打断进程执行）
-    //需要先开中断，保证os对中断的正常响应
-    //否则试想：所有进程都在wait状态，而中断又被禁止，则该cpu陷入死锁，不会执行任何代码
+    // 进程可能在yield之前关中断（如时钟中断打断进程执行）
+    // 需要先开中断，保证os对中断的正常响应
+    // 否则试想：所有进程都在wait状态，而中断又被禁止，则该cpu陷入死锁，不会执行任何代码
     intr_on();
-    //关中断进行进程调度
+    // 关中断进行进程调度
     intr_off();
 
     int found = 0;
-    //简单的在进程表中找一个可运行的进程运行
+    // 简单的在进程表中找一个可运行的进程运行
     for (p = proc; p < &proc[NPROC]; p++) {
+      //printf("scheduler next round: \n");
       acquire(&p->lock);
       if (p->state == RUNNABLE) {
+        printf("found runnable proc: pid %d\n", p->pid);
+        //printf("context.ra: %lx\n", p->context.ra);
+        //printf("context.sp: %lx\n", p->context.sp);
         p->state = RUNNING;
         c->proc = p;
 
-        //因为swtch会交换ra寄存器，所以ret返回到的就是对应进程的ra，而不是回到scheduler
-        //sched函数会把c->context加载回寄存器，使得ret返回到scheduler中继续执行
+        // 因为swtch会交换ra寄存器，所以ret返回到的就是对应进程的ra，而不是回到scheduler
+        // sched函数会把c->context加载回寄存器，使得ret返回到scheduler中继续执行
         swtch(&c->context, &p->context);
+        //printf("back to scheduler\n");
 
         c->proc = 0;
         found = 1;
@@ -369,37 +487,124 @@ void scheduler(void) {
   }
 }
 
-// 进程管理基本接口
-struct proc* alloc_process(void) // 分配进程结构
-{
-  struct proc* p;
+// // 进程管理基本接口
+// struct proc *alloc_process(void) // 分配进程结构
+// {
+//   struct proc *p;
 
-  p=allocproc();
+//   p = allocproc();
 
-  //p->cwd=namei("/");
+//   // p->cwd=namei("/");
 
-  p->state=RUNNABLE;
+//   p->state = RUNNABLE;
 
-  release(&p->lock);
+//   release(&p->lock);
 
-  return p;
-}
-void free_process(struct proc *p) // 释放进程资源
-{
+//   return p;
+// }
+// void free_process(struct proc *p) // 释放进程资源
+// {
+//   acquire(&p->lock);
+//   freeproc(p);
+//   release(&p->lock);
+// }
+// int create_process() // 创建新进程
+// {
+//   struct proc *p = alloc_process();
+//   return 0;
+// }
+// void exit_process(int status) // 终止当前进程
+// {}
+// int wait_process(int *status) // 等待子进程
+// {}
+
+void setkilled(struct proc *p) {
   acquire(&p->lock);
-  freeproc(p);
+  p->killed = 1;
   release(&p->lock);
 }
-int create_process(void (*entry)(void)) // 创建新进程
-{
-  struct proc * p=alloc_process();
 
+int kkill(int pid) {
+  struct proc *p;
+
+  for (p = proc; p < &proc[NPROC]; p++) {
+    acquire(&p->lock);
+    if (p->pid == pid) {
+      p->killed = 1;
+      if (p->state == SLEEPING) {
+        // Wake process from sleep().
+        p->state = RUNNABLE;
+      }
+      release(&p->lock);
+      return 0;
+    }
+    release(&p->lock);
+  }
+  return -1;
 }
-void exit_process(int status) // 终止当前进程
-{
 
+void procdump(void) {
+  static char *states[] = {
+      [UNUSED] "unused",   [USED] "used",      [SLEEPING] "sleep ",
+      [RUNNABLE] "runble", [RUNNING] "run   ", [ZOMBIE] "zombie"};
+  struct proc *p;
+  char *state;
+
+  printf("\n");
+  for (p = proc; p < &proc[NPROC]; p++) {
+    if (p->state == UNUSED)
+      continue;
+    if (p->state >= 0 && p->state < NELEM(states) && states[p->state])
+      state = states[p->state];
+    else
+      state = "???";
+    printf("%d %s %s", p->pid, state, p->name);
+    printf("\n");
+  }
 }
-int wait_process(int *status) // 等待子进程
-{
 
+// Copy to either a user address, or kernel address,
+// depending on usr_dst.
+// Returns 0 on success, -1 on error.
+int either_copyout(int user_dst, uint64 dst, void *src, uint64 len) {
+  struct proc *p = myproc();
+  if (user_dst) {
+    return copyout(p->pagetable, dst, src, len);
+  } else {
+    memmove((char *)dst, src, len);
+    return 0;
+  }
+}
+
+// Copy from either a user address, or kernel address,
+// depending on usr_src.
+// Returns 0 on success, -1 on error.
+int either_copyin(void *dst, int user_src, uint64 src, uint64 len) {
+  struct proc *p = myproc();
+  if (user_src) {
+    return copyin(p->pagetable, dst, src, len);
+  } else {
+    memmove(dst, (char *)src, len);
+    return 0;
+  }
+}
+
+// Shrink user memory by n bytes.
+// Return 0 on success, -1 on failure.
+int
+growproc(int n)
+{
+  uint64 sz;
+  struct proc *p = myproc();
+
+  sz = p->sz;
+  if(n > 0){
+    if((sz = uvmalloc(p->pagetable, sz, sz + n, PTE_W)) == 0) {
+      return -1;
+    }
+  } else if(n < 0){
+    sz = uvmdealloc(p->pagetable, sz, sz + n);
+  }
+  p->sz = sz;
+  return 0;
 }
