@@ -24,6 +24,7 @@ extern uint64 sys_mkdir(void);
 extern uint64 sys_close(void);
 
 extern uint64 sys_user_printf(void);
+extern uint64 sys_crashlog(void);
 
 uint64 sys_get_time(void) { return r_time(); }
 
@@ -51,7 +52,8 @@ static uint64 (*syscalls[])(void) = {[SYS_fork] sys_fork,
                                      [SYS_mkdir] sys_mkdir,
                                      [SYS_close] sys_close,
                                      [SYS_user_printf] sys_user_printf,
-                                     [SYS_get_time] sys_get_time
+                                     [SYS_get_time] sys_get_time,
+                                     [SYS_crashlog] sys_crashlog
 }
 ;
 

@@ -23,3 +23,4 @@
 
 #define SYS_user_printf 22
 #define SYS_get_time 23
+#define SYS_crashlog 24

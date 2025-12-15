@@ -75,3 +75,14 @@ sys_sbrk(void)
   }
   return addr;
 }
+
+uint64
+sys_crashlog(void)
+{
+  int enable, point;
+  argint(0, &enable);
+  argint(1, &point);
+  crash_in_commit = enable;
+  crash_point = point;
+  return 0;
+}

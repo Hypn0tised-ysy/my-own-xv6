@@ -27,6 +27,7 @@ int uptime(void);
 
 int user_printf(char*);
 int get_time(void);
+int crashlog(int,int);
 
 //
 // ulib.c
@@ -50,6 +51,8 @@ int usertest();
 // printf.c
 void fprintf(int, const char*, ...) __attribute__ ((format (printf, 2, 3)));
 void printf(const char*, ...) __attribute__ ((format (printf, 1, 2)));
+int
+snprintf(char *str, int size, const char *fmt, ...);
 
 // umalloc.c
 void* malloc(uint);

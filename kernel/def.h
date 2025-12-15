@@ -148,7 +148,10 @@ void            pop_off(void);
 //swtch.S
 void swtch(struct context*,struct context*);
 
-// syscall.c
+// syscall.c// defs.h
+extern int crash_in_commit;
+extern int crash_point;
+
 void            argint(int, int*);
 int             argstr(int, char*, int);
 void            argaddr(int, uint64 *);

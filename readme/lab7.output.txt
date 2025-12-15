@@ -1,0 +1,101 @@
+xv6 kernel is booting~~~
+
+end is 0x0000000080016f08
+PHYSTOP is 0x0000000088000000
+kinit called
+satp = 0x0
+kernel_pagetable = 0x0000000000000000
+PHYSTOP = 0x0000000088000000
+freerange:pa_start: 0x0000000080016f08 
+freerange:pa_end: 0x0000000088000000 
+freerange completed
+kinit completed
+trapinithart called
+PLIC init called
+PLIC hart init called
+kexec called to execute /init
+!!!now executing init.c!!!
+init: starting sh
+[sys_exec] argv[1] = NULL (end of argv)
+kexec called to execute sh
+sh start executing!
+$ fstest  
+[sys_exec] argv[1] = NULL (end of argv)
+kexec called to execute fstest
+
+!!!start executing file system test!!!
+
+testing filesystem integrity...
+filesyetem integrity test passed!
+testing concurrent file access...
+concurrent access test completed
+Testing filesystem performance…
+Small files (1000x4B): 39236899 cycles
+Large file (1x4MB): 11515241 cycles
+
+!!!end executing file system test!!!
+
+#
+xv6 kernel is booting~~~
+
+end is 0x0000000080017018
+PHYSTOP is 0x0000000088000000
+kinit called
+satp = 0x0
+kernel_pagetable = 0x0000000000000000
+PHYSTOP = 0x0000000088000000
+freerange:pa_start: 0x0000000080017018 
+freerange:pa_end: 0x0000000088000000 
+freerange completed
+kinit completed
+trapinithart called
+PLIC init called
+PLIC hart init called
+recover_from_log: log recovered
+kexec called to execute /init
+!!!now executing init.c!!!
+init: starting sh
+[sys_exec] argv[1] = NULL (end of argv)
+kexec called to execute sh
+sh start executing!
+$ fstest
+[sys_exec] argv[1] = NULL (end of argv)
+kexec called to execute fstest
+
+!!!start executing file system test!!!
+
+fstest: start
+fstest: will crash in commit at point 3
+panic: crash after write_head before install_trans
+QEMU: Terminated
+hypnotised@ysy:~/Desktop/codes/os-practice/my-xv6$ make qemu
+qemu-system-riscv64  -machine virt -bios none -kernel kernel/kernel -m 128M -smp 1 -nographic -global virtio-mmio.force-legacy=false -drive file=fs.img,if=none,format=raw,id=x0 -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0
+timerinit called
+now time is 29694
+set stimecmp to 1029142
+
+xv6 kernel is booting~~~
+
+end is 0x0000000080017018
+PHYSTOP is 0x0000000088000000
+kinit called
+satp = 0x0
+kernel_pagetable = 0x0000000000000000
+PHYSTOP = 0x0000000088000000
+freerange:pa_start: 0x0000000080017018 
+freerange:pa_end: 0x0000000088000000 
+freerange completed
+kinit completed
+trapinithart called
+PLIC init called
+PLIC hart init called
+recover_from_log: log remain to be recovered
+recovering tail 0 dst 33
+recovering tail 1 dst 47
+recover_from_log: log recovered
+kexec called to execute /init
+!!!now executing init.c!!!
+init: starting sh
+[sys_exec] argv[1] = NULL (end of argv)
+kexec called to execute sh
+sh start executing!

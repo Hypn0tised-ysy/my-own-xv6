@@ -24,6 +24,10 @@
 
 // Contents of the header block, used for both the on-disk header block
 // and to keep track in memory of logged block# before commit.
+
+int crash_in_commit=0;
+int crash_point=0;
+
 struct logheader {
   int n;//该次log记录n个block
   int block[LOGBLOCKS];//被修改的block块号
@@ -113,9 +117,14 @@ static void
 recover_from_log(void)
 {
   read_head();
+  if(log.lh.n!=0)
+  {
+    printf("recover_from_log: log remain to be recovered\n");
+  }
   install_trans(1); // if committed, copy from log to disk
   log.lh.n = 0;
   write_head(); // clear the log
+  printf("recover_from_log: log recovered\n");
 }
 
 // called at the start of each FS system call.
@@ -192,13 +201,37 @@ static void
 commit()
 {
   if (log.lh.n > 0) {
-    write_log();     // Write modified blocks from cache to log
-    write_head();    // Write header to disk -- the real commit
-    install_trans(0); // Now install writes to home locations
+    // 崩溃点 1：刚准备写 log，还没真正写
+    if (crash_in_commit && crash_point == 1) {
+      panic("crash before write_log");
+    }
+
+    write_log();
+
+    // 崩溃点 2：log block 已经写好，但 header 还没写
+    if (crash_in_commit && crash_point == 2) {
+      panic("crash after write_log before write_head");
+    }
+
+    write_head();  // commit point
+
+    // 崩溃点 3：已经 commit 成功，但还没把数据安装到家乡块
+    if (crash_in_commit && crash_point == 3) {
+      panic("crash after write_head before install_trans");
+    }
+
+    install_trans(0);
+
+    // 崩溃点 4：install_trans 做了一部分甚至全部，但 header 还没清空
+    if (crash_in_commit && crash_point == 4) {
+      panic("crash after install_trans before clear_head");
+    }
+
     log.lh.n = 0;
-    write_head();    // Erase the transaction from the log
+    write_head();  // clear log
   }
 }
+
 
 // Caller has modified b->data and is done with the buffer.
 // Record the block number and pin in the cache by increasing refcnt.

@@ -127,6 +127,7 @@ UPROGS=\
 	$U/_sh\
 	$U/_proctest\
 	$U/_syscalltest\
+	$U/_fstest\
 
 fs.img: mkfs/mkfs $(UPROGS)
 	mkfs/mkfs fs.img $(UPROGS)

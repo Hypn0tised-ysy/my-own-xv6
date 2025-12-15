@@ -119,7 +119,7 @@ int allocpid() {
 }
 
 void forkret(void) {
-  printf("forkret called\n");
+  // printf("forkret called\n");
   // 第一个创建的进程会运行在内核态
   // 直到调用fork复制该进程
   // forkret会将uservec写入到stvec寄存器
@@ -134,16 +134,16 @@ void forkret(void) {
     // File system initialization must be run in the context of a
     // regular process (e.g., because it calls sleep), and thus cannot
     // be run from main().
-    printf("first proc:\n");
+    // printf("first proc:\n");
     fsinit(ROOTDEV);
-    printf("fsinit finished:\n");
+    // printf("fsinit finished:\n");
 
     first = 0;
     // ensure other cores see first=0.
     __sync_synchronize();
 
     p->trapframe->a0 = kexec("/init", (char *[]){ "/init", 0 });
-    printf("kexec finished:\n");
+    // printf("kexec finished:\n");
     if (p->trapframe->a0 == -1) {
       panic("exec");
     }
@@ -153,9 +153,9 @@ void forkret(void) {
 
   // return to user space, mimicing usertrap()'s return.
   prepare_return();
-  printf("prepare_return finished:\n");
+  // printf("prepare_return finished:\n");
   uint64 satp = MAKE_SATP(p->pagetable);
-  printf("set satp finished:\n");
+  // printf("set satp finished:\n");
   uint64 trampoline_userret = TRAMPOLINE + (userret - trampoline);
   // printf("TRAMPOLINE: %lx\n",TRAMPOLINE);
   // printf("userret: %lx\n",(uint64)userret);
@@ -464,7 +464,7 @@ void scheduler(void) {
       //printf("scheduler next round: \n");
       acquire(&p->lock);
       if (p->state == RUNNABLE) {
-        printf("found runnable proc: pid %d\n", p->pid);
+        // printf("found runnable proc: pid %d\n", p->pid);
         //printf("context.ra: %lx\n", p->context.ra);
         //printf("context.sp: %lx\n", p->context.sp);
         p->state = RUNNING;
