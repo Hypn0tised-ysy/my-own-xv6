@@ -26,6 +26,7 @@ int pause(int);
 int uptime(void);
 
 int user_printf(char*);
+int get_time(void);
 
 //
 // ulib.c

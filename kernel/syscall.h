@@ -22,3 +22,4 @@
 #define SYS_close  21
 
 #define SYS_user_printf 22
+#define SYS_get_time 23

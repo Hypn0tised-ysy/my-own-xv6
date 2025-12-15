@@ -44,3 +44,4 @@ entry("pause");
 entry("uptime");
 
 entry("user_printf");
+entry("get_time");

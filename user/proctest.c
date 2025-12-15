@@ -5,7 +5,7 @@
 #include "../kernel/sleeplock.h"
 #include "../kernel/fs.h"
 #include "../kernel/file.h"
-#include "../user/user.h"
+#include "user.h"
 #include "../kernel/fcntl.h"
 
 void int_to_str(int x, char *buf) {

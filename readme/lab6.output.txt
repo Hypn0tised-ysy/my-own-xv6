@@ -1,0 +1,103 @@
+xv6 kernel is booting~~~
+
+end is 0x0000000080016fa8
+PHYSTOP is 0x0000000088000000
+kinit called
+satp = 0x0
+kernel_pagetable = 0x0000000000000000
+PHYSTOP = 0x0000000088000000
+freerange:pa_start: 0x0000000080016fa8 
+freerange:pa_end: 0x0000000088000000 
+freerange completed
+kinit completed
+trapinithart called
+PLIC init called
+PLIC hart init called
+found runnable proc: pid 1
+forkret called
+first proc:
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+fsinit finished:
+kexec called to execute /init
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+found runnable proc: pid 1
+kexec finished:
+prepare_return finished:
+set satp finished:
+!!!now executing init.c!!!
+init: starting sh
+found runnable proc: pid 2
+forkret called
+prepare_return finished:
+set satp finished:
+[sys_exec] argv[1] = NULL (end of argv)
+kexec called to execute sh
+found runnable proc: pid 2
+found runnable proc: pid 2
+found runnable proc: pid 2
+found runnable proc: pid 2
+found runnable proc: pid 2
+found runnable proc: pid 2
+found runnable proc: pid 2
+found runnable proc: pid 2
+found runnable proc: pid 2
+found runnable proc: pid 2
+sh start executing!
+$found runnable proc: pid 2
+ syscalltest
+found runnable proc: pid 2
+found runnable proc: pid 3
+forkret called
+prepare_return finished:
+set satp finished:
+[sys_exec] argv[1] = NULL (end of argv)
+kexec called to execute syscalltest
+found runnable proc: pid 3
+found runnable proc: pid 3
+found runnable proc: pid 3
+found runnable proc: pid 3
+
+!!!start executing syscalltest!!!
+
+
+Testing basic system calls...
+curretn pid: 3
+found runnable proc: pid 4
+forkret called
+prepare_return finished:
+set satp finished:
+child process: PID=4
+found runnable proc: pid 3
+child exited with status: 42
+found runnable proc: pid 3
+found runnable proc: pid 3
+found runnable proc: pid 3
+found runnable proc: pid 3
+found runnable proc: pid 3
+10000 getpid() calls took 4095323 cycles
+
+Testing parameter passing...
+
+!!!end executing syscalltest!!!
+
+found runnable proc: pid 2
+$found runnable proc: pid 2
